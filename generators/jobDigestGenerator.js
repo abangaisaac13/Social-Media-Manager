@@ -70,7 +70,10 @@ async function generateJobDigest(currentFetchedJobs) {
     digestText += `Local Opportunities (Ghana)\n`;
     if (localJobs.length > 0) {
         localJobs.forEach((job, index) => {
-            digestText += `${index + 1}. ${job.title} at ${job.company}\n   - Location: ${job.location}\n   - Apply: ${job.link}\n\n`;
+            digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
+            digestText += `   - Location: ${job.location}\n`;
+            digestText += `   - Minimum Qualifications: Relevant background, practical skills, or portfolio (skills-based & entry/mid roles welcome)\n`;
+            digestText += `   - Apply: ${job.link}\n\n`;
         });
     } else {
         digestText += `- New local Ghana listings updating shortly.\n\n`;
@@ -79,7 +82,10 @@ async function generateJobDigest(currentFetchedJobs) {
     digestText += `International & Global Remote Opportunities\n`;
     if (internationalJobs.length > 0) {
         internationalJobs.forEach((job, index) => {
-            digestText += `${index + 1}. ${job.title} at ${job.company}\n   - Location: ${job.location}\n   - Apply: ${job.link}\n\n`;
+            digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
+            digestText += `   - Location: ${job.location}\n`;
+            digestText += `   - Minimum Qualifications: Relevant background, practical skills, or portfolio (skills-based & entry/mid roles welcome)\n`;
+            digestText += `   - Apply: ${job.link}\n\n`;
         });
     } else {
         digestText += `- New international remote listings updating shortly.\n\n`;
