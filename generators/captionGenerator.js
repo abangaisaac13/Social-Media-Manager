@@ -57,7 +57,6 @@ function isValidUrl(url) {
     }
 }
 
-// Generate professional job flyer or news visual using Gemini Imagen 3 REST API
 async function generateGeminiVisual(item, isJob) {
     const geminiApiKey = process.env.GEMINI_API_KEY;
     if (!geminiApiKey || geminiApiKey === 'your_gemini_api_key_here') return null;
@@ -88,10 +87,7 @@ async function generateGeminiVisual(item, isJob) {
         const data = await response.json();
         if (data && data.predictions && data.predictions[0] && data.predictions[0].bytesBase64Encoded) {
             const base64Bytes = data.predictions[0].bytesBase64Encoded;
-            console.log("[GEMINI IMAGEN] Successfully generated professional job flyer/visual image!");
             return Buffer.from(base64Bytes, 'base64');
-        } else if (data.error) {
-            console.log("[GEMINI IMAGEN] Notice:", data.error.message);
         }
     } catch (error) {
         console.error("[GEMINI IMAGEN] Error generating image via Gemini:", error.message);
@@ -107,10 +103,8 @@ async function generateSummaryAndCaption(item) {
         const safeLink = isValidUrl(item.link) ? item.link : '';
         const isJob = item.category === 'Jobs';
 
-        // Check cache first for instant performance
         const cached = getCachedGeneration(item.contentHash);
         if (cached) {
-            console.log(`[CACHE HIT] Using cached summary & visual for: "${safeTitle}"`);
             return {
                 caption: cached.caption,
                 infographicUrl: cached.infographicUrl,
@@ -122,19 +116,17 @@ async function generateSummaryAndCaption(item) {
         let aiText = '';
 
         const prompt = `
-Summarize the following content item into:
-1. Headline
-2. Key Points (3)
-${isJob ? '3. Minimum Qualifications (Education, Experience, Skills)\n4.' : '3.'} Call To Action
+Summarize the following content item into a professional summary without any headers like "Key Points" or "Call To Action". Provide clean narrative details and minimum qualifications (for jobs), followed directly by the action.
 
 Guidelines:
 - Professional tone.
 - No sensationalism.
-- Maximum 140 words.
-- Do NOT include any "Why It Matters" section.
+- Maximum 130 words.
+- Bold the headline using markdown (e.g. **Headline**).
+- No "Key Points" or "Call To Action" headers.
 ${isJob
-    ? '- For this Job Listing: The Call To Action must direct interested candidates (qualified Africans and global remote talent) to apply via the official link provided.'
-    : '- For this News/Update: The Call To Action must strictly encourage social engagement only (e.g., inviting comments, likes, shares, or reposts). Do NOT direct users to visit external websites or links.'}
+    ? '- For this Job Listing: Include details, minimum qualifications, and direct candidates to apply via the official link provided.'
+    : '- For this News/Update: Include details and encourage social engagement (comments, likes, shares).' }
 
 Content Title: ${safeTitle}
 Content Source/Details: ${safeCompany} - ${safeSnippet}
@@ -147,55 +139,41 @@ Category: ${sanitizeInput(item.category)}
                 const geminiModel = genAI.getGenerativeModel({ model: "gemini-3.8-flash" });
                 const result = await geminiModel.generateContent(prompt);
                 aiText = result.response.text().trim();
-                console.log("Successfully generated summary using Gemini 3.8 Flash.");
             } catch (geminiError) {
-                console.error("Gemini API Error Details:", geminiError.message);
-
                 try {
                     const genAI = new GoogleGenerativeAI(geminiApiKey);
                     const fallbackModel = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
                     const fallbackResult = await fallbackModel.generateContent(prompt);
                     aiText = fallbackResult.response.text().trim();
-                    console.log("Successfully generated summary using Gemini 1.5 Flash fallback.");
                 } catch (fallbackError) {
-                    console.error("Gemini 1.5 Flash Fallback Error Details:", fallbackError.message);
+                    // fallback below
                 }
             }
         }
 
-        // Fallback template if Gemini fails
         if (!aiText) {
-            console.log("Using default professional fallback template for summary.");
             if (isJob) {
                 aiText = `
-📌 HEADLINE: ${safeTitle} at ${safeCompany || 'Verified Employer'}
-📍 Location: ${sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
+**${safeTitle}** at ${safeCompany || 'Verified Employer'}
+Location: ${sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
 
-Key Points:
-1. Position currently open with verified requirements, open to qualified professionals across Africa and worldwide.
-2. Excellent opportunity for career growth and professional advancement.
-3. Qualified candidates are encouraged to apply promptly.
+This role offers an exceptional opportunity for career growth and professional advancement with verified requirements.
 
 Minimum Qualifications:
 - Relevant educational background or equivalent professional experience.
-- Demonstrated technical and communication skills required for the role.
+- Strong technical and communication skills.
 
-Call To Action:
-Apply via the official link below:
+Apply via official link:
 ${safeLink}
 `;
             } else {
                 aiText = `
-📌 HEADLINE: ${safeTitle}
-📰 Source: ${safeCompany || 'Trusted Source'}
+**${safeTitle}**
+Source: ${safeCompany || 'Trusted Source'}
 
-Key Points:
-1. Important development regarding ${safeTitle.toLowerCase()}.
-2. Key updates and community impacts being monitored.
-3. Insights for professionals and stakeholders.
+Important updates and community insights regarding this development.
 
-Call To Action:
-What are your thoughts on this? Drop a comment below, like this post, and share or repost with your network!
+What are your thoughts on this? Drop a comment below, like this post, and share with your network!
 `;
             }
         }
@@ -210,7 +188,6 @@ What are your thoughts on this? Drop a comment below, like this post, and share 
             }
         }
 
-        // Generate professional flyer/image using Gemini Imagen 3
         const imageBuffer = await generateGeminiVisual(item, isJob);
         const infographicUrl = !imageBuffer ? `https://via.placeholder.com/1024x1024/0A192F/FFFFFF?text=${encodeURIComponent(safeTitle.substring(0, 45))}` : null;
 
@@ -228,9 +205,8 @@ What are your thoughts on this? Drop a comment below, like this post, and share 
             imageBuffer
         };
     } catch (error) {
-        console.error('[EXCEPTION] Professional error handling caught in generateSummaryAndCaption:', error.message);
         return {
-            caption: `📌 UPDATE: ${sanitizeInput(item.title)}\n\nExplore this update today!\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
+            caption: `**${sanitizeInput(item.title)}**\n\nExplore this opportunity today!\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
             infographicUrl: `https://via.placeholder.com/1024x1024/0A192F/FFFFFF?text=Opportunities+Africa`,
             imageBuffer: null
         };
