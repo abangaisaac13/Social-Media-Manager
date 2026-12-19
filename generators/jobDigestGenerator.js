@@ -46,7 +46,6 @@ function updateCumulativeJobs(newJobs) {
                     addedAt: new Date().toISOString()
                 });
             } else {
-                // Update existing job if new snippet is available
                 const existing = jobMap.get(job.contentHash);
                 if ((!existing.snippet || existing.snippet.length < 10) && job.snippet) {
                     existing.snippet = job.snippet;
@@ -81,7 +80,7 @@ async function generateJobDigest(currentFetchedJobs) {
                 ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...'
                 : `Exciting career opportunity for ${job.title} at ${job.company}. Open to qualified professionals across Africa and worldwide.`;
 
-            const cleanQual = job.minQualifications || 'Relevant professional background, practical skills, or portfolio (skills-based and entry/mid-level candidates welcome).';
+            const cleanQual = job.minQualifications || `For the minimum qualifications of this job, please visit the official job link: ${job.link}`;
 
             digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
             digestText += `   - Description: ${cleanDesc}\n`;
@@ -100,7 +99,7 @@ async function generateJobDigest(currentFetchedJobs) {
                 ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...'
                 : `Exciting career opportunity for ${job.title} at ${job.company}. Open to qualified professionals across Africa and worldwide.`;
 
-            const cleanQual = job.minQualifications || 'Relevant professional background, practical skills, or portfolio (skills-based and entry/mid-level candidates welcome).';
+            const cleanQual = job.minQualifications || `For the minimum qualifications of this job, please visit the official job link: ${job.link}`;
 
             digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
             digestText += `   - Description: ${cleanDesc}\n`;
