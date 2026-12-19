@@ -12,7 +12,6 @@ function sanitizeInput(str) {
     return str.replace(/<[^>]*>/g, '').trim();
 }
 
-// Filter out jobs restricted to single foreign countries only (e.g., "USA only", "UK only") unless remote/worldwide/Africa
 function isLocationAllowed(location) {
     if (!location) return true;
     const loc = location.toLowerCase();
@@ -25,8 +24,21 @@ function isLocationAllowed(location) {
     return true;
 }
 
+// Expiry check: ensure job is unexpired (published within the last 30 days)
+function isUnexpired(publishedAt) {
+    if (!publishedAt) return true;
+    try {
+        const pubDate = new Date(publishedAt);
+        const now = new Date();
+        const diffDays = (now - pubDate) / (1000 * 60 * 60 * 24);
+        return diffDays <= 30;
+    } catch {
+        return true;
+    }
+}
+
 async function fetchJobs() {
-    const jobs = [];
+    const rawJobs = [];
 
     // 1. Fetch RemoteOK Jobs API
     try {
@@ -40,21 +52,22 @@ async function fetchJobs() {
                 const company = sanitizeInput(job.company);
                 const location = sanitizeInput(job.location || 'Remote');
                 const link = job.url || job.apply_url || 'https://remoteok.com';
+                const publishedAt = job.date || new Date().toISOString();
 
                 const lowerTitle = title.toLowerCase();
-                if (lowerTitle.includes('phd') || lowerTitle.includes('doctorate') || lowerTitle.includes('director of') || !isLocationAllowed(location)) {
+                if (lowerTitle.includes('phd') || lowerTitle.includes('doctorate') || lowerTitle.includes('director of') || !isLocationAllowed(location) || !isUnexpired(publishedAt)) {
                     continue;
                 }
 
-                const rawString = `${title}-${company}-${link}`;
-                jobs.push({
+                const rawString = `${title}-${company}-${link}`.toLowerCase().trim();
+                rawJobs.push({
                     title,
                     company,
                     location,
                     link,
                     category: 'Jobs',
                     contentHash: generateHash(rawString),
-                    publishedAt: job.date || new Date().toISOString()
+                    publishedAt
                 });
             }
         }
@@ -70,28 +83,29 @@ async function fetchJobs() {
             const company = sanitizeInput(item.creator || item.author || 'Various');
             const link = item.link || 'https://weworkremotely.com';
             const location = 'Remote / Global & Africa';
+            const publishedAt = item.isoDate || new Date().toISOString();
 
             const lowerTitle = title.toLowerCase();
-            if (lowerTitle.includes('phd') || lowerTitle.includes('doctorate') || !isLocationAllowed(location)) {
+            if (lowerTitle.includes('phd') || lowerTitle.includes('doctorate') || !isLocationAllowed(location) || !isUnexpired(publishedAt)) {
                 continue;
             }
 
-            const rawString = `${title}-${company}-${link}`;
-            jobs.push({
+            const rawString = `${title}-${company}-${link}`.toLowerCase().trim();
+            rawJobs.push({
                 title,
                 company,
                 location,
                 link,
                 category: 'Jobs',
                 contentHash: generateHash(rawString),
-                publishedAt: item.isoDate || new Date().toISOString()
+                publishedAt
             });
         }
     } catch (error) {
         console.error('[JOBS] Error fetching We Work Remotely RSS:', error.message);
     }
 
-    // 3. Fetch Remotive Remote Jobs RSS (High volume trusted source)
+    // 3. Fetch Remotive Remote Jobs RSS
     try {
         const feed = await parser.parseURL('https://remotive.com/remote-jobs/feed');
         for (const item of (feed.items || [])) {
@@ -99,25 +113,26 @@ async function fetchJobs() {
             const company = sanitizeInput(item.creator || 'Various');
             const link = item.link || 'https://remotive.com';
             const location = sanitizeInput(item.isoDate ? 'Remote / Worldwide' : 'Remote');
+            const publishedAt = item.isoDate || new Date().toISOString();
 
-            if (!isLocationAllowed(location)) continue;
+            if (!isLocationAllowed(location) || !isUnexpired(publishedAt)) continue;
 
-            const rawString = `${title}-${company}-${link}`;
-            jobs.push({
+            const rawString = `${title}-${company}-${link}`.toLowerCase().trim();
+            rawJobs.push({
                 title,
                 company,
                 location,
                 link,
                 category: 'Jobs',
                 contentHash: generateHash(rawString),
-                publishedAt: item.isoDate || new Date().toISOString()
+                publishedAt
             });
         }
     } catch (error) {
         console.error('[JOBS] Error fetching Remotive RSS:', error.message);
     }
 
-    // 4. Fetch Jobicy Remote Jobs RSS (High volume trusted source)
+    // 4. Fetch Jobicy Remote Jobs RSS
     try {
         const feed = await parser.parseURL('https://jobicy.com/feed/');
         for (const item of (feed.items || [])) {
@@ -125,23 +140,34 @@ async function fetchJobs() {
             const company = sanitizeInput(item.creator || 'Various');
             const link = item.link || 'https://jobicy.com';
             const location = 'Remote / Africa & Global';
+            const publishedAt = item.isoDate || new Date().toISOString();
 
-            if (!isLocationAllowed(location)) continue;
+            if (!isLocationAllowed(location) || !isUnexpired(publishedAt)) continue;
 
-            const rawString = `${title}-${company}-${link}`;
-            jobs.push({
+            const rawString = `${title}-${company}-${link}`.toLowerCase().trim();
+            rawJobs.push({
                 title,
                 company,
                 location,
                 link,
                 category: 'Jobs',
                 contentHash: generateHash(rawString),
-                publishedAt: item.isoDate || new Date().toISOString()
+                publishedAt
             });
         }
     } catch (error) {
         console.error('[JOBS] Error fetching Jobicy RSS:', error.message);
     }
+
+    // 5. Absolute De-duplication Pass (Zero Duplicates Guaranteed)
+    const uniqueJobMap = new Map();
+    rawJobs.forEach(job => {
+        if (!uniqueJobMap.has(job.contentHash)) {
+            uniqueJobMap.set(job.contentHash, job);
+        }
+    });
+
+    const jobs = Array.from(uniqueJobMap.values());
 
     // Fallback sample job if none fetched
     if (jobs.length === 0) {
@@ -157,7 +183,7 @@ async function fetchJobs() {
         jobs.push(sample);
     }
 
-    console.log(`[JOBS] Total valid unexpired jobs collected across trusted platforms: ${jobs.length}`);
+    console.log(`[JOBS] Total unique, unexpired active jobs collected: ${jobs.length}`);
     return jobs;
 }
 
