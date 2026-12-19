@@ -66,8 +66,8 @@ async function generateJobDigest(currentFetchedJobs) {
     const internationalJobs = allActiveJobs.filter(j => !/ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') && !/ghana/i.test(j.title));
 
     let digestText = `📌 PINNED OPPORTUNITIES DIGEST: EDITION #${editionNumber}\n\n`;
-    digestText += `Looking for your next career move? Find your remote, hybrid, and physical job opportunities right here! We curate and update this master list daily from trusted sources so you never miss out on verified unexpired roles.\n\n`;
-    digestText += `Explore our categorized listings below to match your career goals:\n\n`;
+    digestText += `Hey everyone! 👋 Looking for your next big career move? Whether you're hunting for remote flexibility, a hybrid setup, or a physical office role, we've got you covered! Here is your fresh, verified master list of unexpired job opportunities, updated straight from trusted sources.\n\n`;
+    digestText += `Explore our categorized listings below and find the role that fits you best:\n\n`;
 
     digestText += `🇬🇭 LOCAL OPPORTUNITIES (GHANA)\n`;
     if (localJobs.length > 0) {

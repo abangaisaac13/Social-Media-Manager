@@ -78,17 +78,17 @@ async function generateSummaryAndCaption(item) {
         let aiText = '';
 
         const prompt = `
-Summarize the following content item into a professional summary without any headers like "Key Points" or "Call To Action". Provide clean narrative details and minimum qualifications (for jobs), followed directly by the action.
+Write a warm, conversational, and engaging social media post summarizing the content item below. Sound like a friendly career mentor or community builder sharing exciting updates with friends.
 
 Guidelines:
-- Professional tone.
-- No sensationalism.
+- Warm, natural, and human tone.
+- No robotic phrasing or sensationalism.
 - Maximum 130 words.
 - Bold the headline using markdown (e.g. **Headline**).
-- No "Key Points" or "Call To Action" headers.
+- Avoid any rigid headings like "Key Points" or "Call To Action".
 ${isJob
-    ? '- For this Job Listing: Include details, minimum qualifications, and direct candidates to apply via the official link provided.'
-    : '- For this News/Update: Include details and encourage social engagement (comments, likes, shares).' }
+    ? '- For this Job Listing: Share a brief friendly overview of the role, note that it is open to qualified candidates across Africa and worldwide, and warmly invite interested people to check out the official application link.'
+    : '- For this News/Update: Share the key insight in a conversational way and warmly ask followers for their thoughts in the comments.' }
 
 Content Title: ${safeTitle}
 Content Source/Details: ${safeCompany} - ${safeSnippet}
@@ -117,15 +117,15 @@ Category: ${sanitizeInput(item.category)}
             if (isJob) {
                 aiText = `
 **${safeTitle}** at ${safeCompany || 'Verified Employer'}
-Location: ${sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
+Location: ${sanitizeInfo = sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
 
-This role offers an exceptional opportunity for career growth and professional advancement with verified requirements.
+We spotted this fantastic opportunity and wanted to share it with our community! It’s a great role for anyone looking to grow their career with solid, verified requirements.
 
-Minimum Qualifications:
-- Relevant educational background or equivalent professional experience.
-- Strong technical and communication skills.
+What you'll need:
+- Relevant background or hands-on experience.
+- Great communication and problem-solving skills.
 
-Apply via official link:
+Ready to apply? Check out the official link below:
 ${safeLink}
 `;
             } else {
@@ -133,9 +133,7 @@ ${safeLink}
 **${safeTitle}**
 Source: ${safeCompany || 'Trusted Source'}
 
-Important updates and community insights regarding this development.
-
-What are your thoughts on this? Drop a comment below, like this post, and share with your network!
+Here’s an important development we’re following closely. What are your thoughts on this? Drop a comment below and let's chat about it!
 `;
             }
         }
@@ -165,7 +163,7 @@ What are your thoughts on this? Drop a comment below, like this post, and share 
         };
     } catch (error) {
         return {
-            caption: `**${sanitizeInput(item.title)}**\n\nExplore this opportunity today!\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
+            caption: `**${sanitizeInput(item.title)}**\n\nWe found this exciting update for you! Check it out below.\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
             infographicUrl: null,
             imageBuffer: null
         };
