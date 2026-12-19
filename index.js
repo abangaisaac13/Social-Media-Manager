@@ -5,7 +5,7 @@ const { generateTikTokScript } = require('./generators/tiktokScriptGenerator');
 const { publishToFacebook, processNewFollowers } = require('./publishers/facebook');
 const { queueTikTokContent } = require('./publishers/tiktok');
 
-// Posting Rules limits per run / day (Focused strictly on Pinned Job Digest & Career/Interview Tips)
+// Posting Rules limits per run / day (Focused strictly on Career Tips & Pinned Job Digest)
 const LIMITS = {
     'Career Tips': 1   // Max career tips per run
 };
@@ -32,29 +32,7 @@ async function runWorkflow() {
     console.log(`- Collected ${jobs.length} unexpired unique jobs`);
     console.log(`- Generated 1 professional career/interview tip`);
 
-    // 1.5 Generate and Pin Opportunities Digest (Categorized Local Ghana & International)
-    console.log('\n📌 Generating Pinned Opportunities Digest (Ghana & International)...');
-    try {
-        const digest = await generateJobDigest(jobs);
-        const digestItem = {
-            title: "Pinned Opportunities Digest: Ghana & International Jobs",
-            category: "Jobs",
-            contentHash: "pinned-digest-" + new Date().toISOString().split('T')[0],
-            link: "https://github.com/abangaisaac13/Social-Media-Manager"
-        };
-        const digestGenerated = {
-            caption: digest.digestText,
-            infographicUrl: null,
-            imageBuffer: null
-        };
-
-        console.log(`- Digest compiled: ${digest.localCount} Local (Ghana) jobs, ${digest.internationalCount} International jobs.`);
-        await publishToFacebook(digestItem, digestGenerated, true); // true = pin to top of page
-    } catch (digestError) {
-        console.error('Error generating or publishing pinned job digest:', digestError.message);
-    }
-
-    // Queue consists strictly of Career/Interview Tips (Individual job postings are excluded, as they live inside the Pinned Digest)
+    // Queue consists strictly of Career/Interview Tips (published first)
     const queue = [
         careerTripWrapper(careerTipItem)
     ];
@@ -87,10 +65,10 @@ async function runWorkflow() {
         console.log(generated.caption);
         console.log(`------------------------------------`);
 
-        // 3. Publish to Facebook
+        // Publish Career Tips to Facebook first
         const fbResult = await publishToFacebook(item, generated);
 
-        // 4. Generate & Queue TikTok Content
+        // Generate & Queue TikTok Content
         const tiktokScript = generateTikTokScript(item);
         const tiktokResult = await queueTikTokContent(item, tiktokScript);
 
@@ -105,6 +83,30 @@ async function runWorkflow() {
 
         // Add small delay between items
         await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    // 2. Generate and Publish/Pin Opportunities Digest Second (Ghana & International - always sits on top)
+    console.log('\n📌 Generating and Pinning Opportunities Digest (Ghana & International)...');
+    try {
+        const digest = await generateJobDigest(jobs);
+        const digestItem = {
+            title: "Pinned Opportunities Digest: Ghana & International Jobs",
+            category: "Jobs",
+            contentHash: "pinned-digest-" + new Date().toISOString().split('T')[0],
+            link: "https://github.com/abangaisaac13/Social-Media-Manager"
+        };
+        const digestGenerated = {
+            caption: digest.digestText,
+            infographicUrl: null,
+            imageBuffer: null
+        };
+
+        console.log(`- Digest compiled: ${digest.localCount} Local (Ghana) jobs, ${digest.internationalCount} International jobs.`);
+        await publishToFacebook(digestItem, digestGenerated, true); // true = publish last and pin to top of page
+        publishedCount++;
+        generatedCount++;
+    } catch (digestError) {
+        console.error('Error generating or publishing pinned job digest:', digestError.message);
     }
 
     console.log('\n========================================');
