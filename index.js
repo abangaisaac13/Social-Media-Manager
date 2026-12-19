@@ -93,7 +93,7 @@ async function runWorkflow() {
         const digestItem = {
             title: "Active Job Openings: Edition " + digest.editionNumber,
             category: "Jobs",
-            contentHash: "pinned-digest-" + new Date().toISOString().split('T')[0],
+            contentHash: "pinned-digest-edition-" + digest.editionNumber + "-" + Date.now(),
             link: "https://github.com/abangaisaac13/Social-Media-Manager"
         };
         const digestGenerated = {
@@ -103,9 +103,14 @@ async function runWorkflow() {
         };
 
         console.log(`- Digest Edition #${digest.editionNumber} compiled: ${digest.localCount} Local (Ghana) jobs, ${digest.internationalCount} International jobs.`);
-        await publishToFacebook(digestItem, digestGenerated, true); // true = publish last and pin to top of page
-        publishedCount++;
-        generatedCount++;
+        const digestFbResult = await publishToFacebook(digestItem, digestGenerated, true); // true = publish last and pin to top of page
+        if (digestFbResult.success) {
+            console.log(`[SUCCESS] Active Job Openings Digest Edition #${digest.editionNumber} successfully published and pinned to top!`);
+            publishedCount++;
+            generatedCount++;
+        } else {
+            console.error(`[ERROR] Failed to publish digest:`, digestFbResult.error);
+        }
     } catch (digestError) {
         console.error('Error generating or publishing pinned job digest:', digestError.message);
     }

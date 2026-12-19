@@ -151,7 +151,7 @@ async function publishToFacebook(item, generatedContent, isPinned = false) {
     }
 }
 
-// Process new followers and engagers strictly if and only if new followers exist
+// Process new followers strictly if and only if new followers exist, initializing baseline on first run
 async function processNewFollowers() {
     ensureStorage();
     const pageId = process.env.FACEBOOK_PAGE_ID;
@@ -165,11 +165,19 @@ async function processNewFollowers() {
     accessToken = await getPageAccessToken(accessToken, pageId);
 
     try {
-        const knownFollowers = JSON.parse(fs.readFileSync(FOLLOWERS_PATH, 'utf8'));
-        const knownIds = new Set(knownFollowers.map(f => f.id));
-        const newFollowers = [];
+        const fileContent = fs.readFileSync(FOLLOWERS_PATH, 'utf8');
+        let knownFollowers = [];
+        try {
+            knownFollowers = JSON.parse(fileContent);
+        } catch {
+            knownFollowers = [];
+        }
 
-        // 1. Check recent conversations (users who messaged the page)
+        const isFirstRun = knownFollowers.length === 0;
+        const knownIds = new Set(knownFollowers.map(f => f.id));
+        const detectedUsers = [];
+
+        // 1. Check conversations
         try {
             const convResponse = await fetch(`https://graph.facebook.com/v27.0/${pageId}/conversations?access_token=${accessToken}`);
             const convData = await convResponse.json();
@@ -177,9 +185,8 @@ async function processNewFollowers() {
                 for (const conv of convData.data) {
                     if (conv.senders && conv.senders.data) {
                         for (const sender of conv.senders.data) {
-                            if (sender.id !== pageId && !knownIds.has(sender.id)) {
-                                newFollowers.push({ id: sender.id, name: sender.name || 'Valued Member' });
-                                knownIds.add(sender.id);
+                            if (sender.id !== pageId) {
+                                detectedUsers.push({ id: sender.id, name: sender.name || 'Valued Member' });
                             }
                         }
                     }
@@ -189,38 +196,25 @@ async function processNewFollowers() {
             console.log('[FOLLOWERS] Notice checking conversations:', e.message);
         }
 
-        // 2. Check recent page posts comments & likes for active engagers/followers
-        try {
-            const postsResponse = await fetch(`https://graph.facebook.com/v27.0/${pageId}/posts?fields=id,comments{from},likes{name,id}&access_token=${accessToken}`);
-            const postsData = await postsResponse.json();
-            if (postsData && postsData.data) {
-                for (const post of postsData.data) {
-                    if (post.comments && post.comments.data) {
-                        for (const comment of post.comments.data) {
-                            if (comment.from && comment.from.id !== pageId && !knownIds.has(comment.from.id)) {
-                                newFollowers.push({ id: comment.from.id, name: comment.from.name || 'Valued Member' });
-                                knownIds.add(comment.from.id);
-                            }
-                        }
-                    }
-                    if (post.likes && post.likes.data) {
-                        for (const like of post.likes.data) {
-                            if (like.id !== pageId && !knownIds.has(like.id)) {
-                                newFollowers.push({ id: like.id, name: like.name || 'Valued Member' });
-                                knownIds.add(like.id);
-                            }
-                        }
-                    }
-                }
+        // If this is the very first run, baseline all existing users so we don't spam welcome messages for past chats
+        if (isFirstRun) {
+            console.log(`[FOLLOWERS] Initialized baseline with ${detectedUsers.length} existing participant(s). Future runs will detect true new followers.`);
+            fs.writeFileSync(FOLLOWERS_PATH, JSON.stringify(detectedUsers, null, 2));
+            return { success: true, count: 0 };
+        }
+
+        // For subsequent runs, find truly new followers not in knownIds
+        const newFollowers = [];
+        for (const user of detectedUsers) {
+            if (!knownIds.has(user.id)) {
+                newFollowers.push(user);
+                knownIds.add(user.id);
             }
-        } catch (e) {
-            console.log('[FOLLOWERS] Notice checking post interactions:', e.message);
         }
 
         if (newFollowers.length > 0) {
-            console.log(`[FOLLOWERS] Detected ${newFollowers.length} new member(s)/follower(s)!`);
+            console.log(`[FOLLOWERS] Detected ${newFollowers.length} brand new follower(s)!`);
 
-            // Send personal welcome DM
             for (const follower of newFollowers) {
                 try {
                     const dmMessage = `Hi ${follower.name}! Welcome to Daily Opportunities Hub. We are thrilled to have you join our community! Whether you are searching for your next remote, hybrid, or physical role, or looking for career growth tips, we are here to help you win. Feel free to explore our pinned digest at the top of the page. Let us grow together!`;
@@ -239,7 +233,6 @@ async function processNewFollowers() {
                 }
             }
 
-            // Publish public welcome post mentioning names
             const namesList = newFollowers.map(f => f.name).join(', ');
             const welcomePostCaption = `A massive welcome to our newest community members joining us today: ${namesList}!\n\nWe are excited to have you onboard as we share verified remote, hybrid, and physical job opportunities, plus expert career and interview tips.\n\nBe sure to check out Active Job Openings at the top of the page to explore active unexpired listings. Drop a comment below and let us know what career fields you are exploring!\n\n#DailyOpportunityHub #CommunityWelcome #CareerGrowth`;
 
