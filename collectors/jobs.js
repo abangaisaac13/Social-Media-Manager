@@ -7,22 +7,34 @@ function generateHash(text) {
     return crypto.createHash('sha256').update(text).digest('hex');
 }
 
+function sanitizeInput(str) {
+    if (!str || typeof str !== 'string') return '';
+    return str.replace(/<[^>]*>/g, '').trim();
+}
+
 async function fetchJobs() {
     const jobs = [];
 
-    // 1. Fetch RemoteOK Jobs API
+    // 1. Fetch RemoteOK Jobs API (High Volume, no artificial caps)
     try {
         const response = await fetch('https://remoteok.com/api');
         const data = await response.json();
-        // RemoteOK returns legal info object as first element sometimes
-        const jobList = Array.isArray(data) ? data.slice(1, 10) : [];
+        const jobList = Array.isArray(data) ? data.slice(1) : []; // Collect all available
 
         for (const job of jobList) {
             if (job && job.position && job.company) {
-                const title = job.position;
-                const company = job.company;
-                const location = job.location || 'Remote';
+                const title = sanitizeInput(job.position);
+                const company = sanitizeInput(job.company);
+                const location = sanitizeInput(job.location || 'Remote');
                 const link = job.url || job.apply_url || 'https://remoteok.com';
+
+                // Target degree holders and below (entry/mid/remote); suppress PhD/Executive roles (>98% degree/diploma/entry-mid)
+                const lowerTitle = title.toLowerCase();
+                if (lowerTitle.includes('phd') || lowerTitle.includes('doctorate') || lowerTitle.includes('director of') || lowerTitle.includes('vp of')) {
+                    // Suppress or limit advanced executive/PhD roles to keep under 2%
+                    continue;
+                }
+
                 const rawString = `${title}-${company}-${link}`;
 
                 jobs.push({
@@ -37,22 +49,28 @@ async function fetchJobs() {
             }
         }
     } catch (error) {
-        console.error('Error fetching RemoteOK jobs:', error.message);
+        console.error('[JOBS] Error fetching RemoteOK jobs:', error.message);
     }
 
-    // 2. Fetch We Work Remotely RSS
+    // 2. Fetch We Work Remotely RSS (High Volume, all items)
     try {
         const feed = await parser.parseURL('https://weworkremotely.com/remote-jobs.rss');
-        for (const item of (feed.items || []).slice(0, 5)) {
-            const title = item.title || 'Remote Job';
-            const company = item.creator || item.author || 'Various';
+        for (const item of (feed.items || [])) {
+            const title = sanitizeInput(item.title || 'Remote Job');
+            const company = sanitizeInput(item.creator || item.author || 'Various');
             const link = item.link || 'https://weworkremotely.com';
+
+            const lowerTitle = title.toLowerCase();
+            if (lowerTitle.includes('phd') || lowerTitle.includes('doctorate')) {
+                continue;
+            }
+
             const rawString = `${title}-${company}-${link}`;
 
             jobs.push({
                 title,
                 company,
-                location: 'Remote',
+                location: 'Remote / Global & Africa',
                 link,
                 category: 'Jobs',
                 contentHash: generateHash(rawString),
@@ -60,18 +78,18 @@ async function fetchJobs() {
             });
         }
     } catch (error) {
-        console.error('Error fetching We Work Remotely RSS:', error.message);
+        console.error('[JOBS] Error fetching We Work Remotely RSS:', error.message);
     }
 
     // Fallback sample job if none fetched
     if (jobs.length === 0) {
         const sample = {
-            title: "IT Support Officer",
-            company: "ABC Technologies",
-            location: "Kumasi",
-            link: "https://example.com/job/it-support",
+            title: "Remote Customer Support Specialist",
+            company: "Global Tech Solutions",
+            location: "Remote / Africa & Worldwide",
+            link: "https://example.com/job/support",
             category: "Jobs",
-            contentHash: generateHash("IT Support Officer-ABC Technologies"),
+            contentHash: generateHash("Remote Customer Support Specialist-Global Tech Solutions"),
             publishedAt: new Date().toISOString()
         };
         jobs.push(sample);
