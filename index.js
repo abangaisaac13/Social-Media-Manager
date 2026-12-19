@@ -2,7 +2,7 @@ const { fetchJobs } = require('./collectors/jobs');
 const { generateJobDigest } = require('./generators/jobDigestGenerator');
 const { generateCareerTip } = require('./generators/careerTipsGenerator');
 const { generateTikTokScript } = require('./generators/tiktokScriptGenerator');
-const { publishToFacebook } = require('./publishers/facebook');
+const { publishToFacebook, processNewFollowers } = require('./publishers/facebook');
 const { queueTikTokContent } = require('./publishers/tiktok');
 
 // Posting Rules limits per run / day (Focused strictly on Pinned Job Digest & Career/Interview Tips)
@@ -15,6 +15,14 @@ async function runWorkflow() {
     console.log('🔍 CONTENT GENERATION & PUBLISHING TEST');
     console.log(`⏰ Timestamp: ${new Date().toISOString()}`);
     console.log('========================================');
+
+    // 0. Process New Followers (Welcome DM & Public Welcome Post Mentioning Names)
+    console.log('\n👥 Checking for new Facebook followers...');
+    try {
+        await processNewFollowers();
+    } catch (followerError) {
+        console.error('Error processing new followers:', followerError.message);
+    }
 
     // 1. Collect Unexpired Jobs & Career Tips
     console.log('\n📥 Collecting unexpired jobs and career tips...');
