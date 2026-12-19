@@ -63,9 +63,23 @@ async function generateGeminiVisual(item, isJob) {
 
     const safeTitle = sanitizeInput(item.title);
     const safeCompany = sanitizeInput(item.company || 'Verified Employer');
+    const safeLocation = sanitizeInput(item.location || 'Remote / Africa & Global');
 
     const prompt = isJob
-        ? `A professional, clean, minimalist corporate job advertisement flyer for "${safeTitle}" at "${safeCompany}". High-end graphic design, modern navy blue and clean white color palette, professional typography highlighting remote career opportunity, clean layout, no clutter, stunning marketing flyer designed by a professional artist.`
+        ? `Generate an image of a clean, modern vertical job listing flyer for ${safeCompany} to be shared on social media and professional networks.
+
+Background and Layout (back to front):
+1. Background: A solid, smooth gradient transitioning from deep navy blue at the top to dark slate grey at the bottom, with subtle geometric vector accents in vibrant teal tucked into the top-right and bottom-left corners.
+2. Header (top): Clean white bold sans-serif text reading "WE ARE HIRING" in small uppercase letters with wide letter spacing, positioned above a crisp horizontal divider line.
+3. Main Focal Area (center): Large, bold, high-contrast white headline text in Inter or Montserrat style reading "${safeTitle}". Directly beneath it, a rounded pill-shaped badge filled with vibrant teal containing dark bold text reading "REMOTE | ${safeLocation}".
+4. Key Details Card (lower middle): A flat, semi-transparent white container with generous padding and dark navy text displaying three short lines with minimal line icons:
+   - Compensation: Competitive Salary & Benefits
+   - Experience: Entry to Mid-Level / Degree & Below
+   - Core Skills: Professional Communication & Problem Solving
+5. Footer (bottom): A solid high-contrast call-to-action bar reading "Apply now" alongside the closing date "Deadline: Open Until Filled".
+
+Style and Typography:
+Flat corporate graphic design, sharp vector edges, balanced whitespace, strong visual hierarchy, and crisp, legible sans-serif typography. Every word listed above must be spelled accurately and remain completely unobstructed.`
         : `A professional, clean, minimalist corporate news visual graphic for "${safeTitle}". Modern navy blue and slate grey color palette, high-end presentation style, clean typography, engaging editorial graphic design.`;
 
     try {
