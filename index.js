@@ -1,6 +1,4 @@
 const { fetchJobs } = require('./collectors/jobs');
-const { fetchLocalNews } = require('./collectors/localNews');
-const { fetchWorldNews } = require('./collectors/worldNews');
 const { generateSummaryAndCaption } = require('./generators/captionGenerator');
 const { generateJobDigest } = require('./generators/jobDigestGenerator');
 const { generateCareerTip } = require('./generators/careerTipsGenerator');
@@ -8,12 +6,10 @@ const { generateTikTokScript } = require('./generators/tiktokScriptGenerator');
 const { publishToFacebook } = require('./publishers/facebook');
 const { queueTikTokContent } = require('./publishers/tiktok');
 
-// Posting Rules limits per run / day (Prioritizing Job Listings & Career/Interview Tips)
+// Posting Rules limits per run / day (Focused strictly on Job Listings & Career/Interview Tips)
 const LIMITS = {
-    'Jobs': 3,         // Prioritized max per run
-    'Local News': 1,   // Max per run
-    'World News': 1,   // Max per run
-    'Career Tips': 1   // Max per run
+    'Jobs': 4,         // Max jobs per run
+    'Career Tips': 1   // Max career tips per run
 };
 
 async function runWorkflow() {
@@ -22,16 +18,12 @@ async function runWorkflow() {
     console.log(`⏰ Timestamp: ${new Date().toISOString()}`);
     console.log('========================================');
 
-    // 1. Collect Content from sources
-    console.log('\n📥 Collecting content from sources...');
+    // 1. Collect Content from trusted job sources & career tips
+    console.log('\n📥 Collecting unexpired jobs and career tips...');
     const jobs = await fetchJobs();
-    const localNews = await fetchLocalNews();
-    const worldNews = await fetchWorldNews();
     const careerTipItem = await generateCareerTip();
 
-    console.log(`- Collected ${jobs.length} jobs`);
-    console.log(`- Collected ${localNews.length} local news items`);
-    console.log(`- Collected ${worldNews.length} world news items`);
+    console.log(`- Collected ${jobs.length} unexpired jobs`);
     console.log(`- Generated 1 professional career/interview tip`);
 
     // 1.5 Generate and Pin Opportunities Digest (Categorized Local Ghana & International)
@@ -58,12 +50,10 @@ async function runWorkflow() {
 
     const queue = [
         careerTripWrapper(careerTipItem),
-        ...jobs.map(item => ({ ...item, category: 'Jobs' })),
-        ...localNews.map(item => ({ ...item, category: 'Local News' })),
-        ...worldNews.map(item => ({ ...item, category: 'World News' }))
+        ...jobs.map(item => ({ ...item, category: 'Jobs' }))
     ];
 
-    const categoryCounts = { 'Jobs': 0, 'Local News': 0, 'World News': 0, 'Career Tips': 0 };
+    const categoryCounts = { 'Jobs': 0, 'Career Tips': 0 };
     let generatedCount = 0;
     let publishedCount = 0;
     let tiktokQueuedCount = 0;
@@ -118,7 +108,7 @@ async function runWorkflow() {
     }
 
     console.log('\n========================================');
-    console.log('✅ Diagnostic Test Workflow Completed!');
+    console.log('✅ Workflow Completed Successfully!');
     console.log(`📊 Summary: Generated ${generatedCount} items | Published ${publishedCount} to Facebook | Queued ${tiktokQueuedCount} for TikTok.`);
     console.log('========================================');
 }
