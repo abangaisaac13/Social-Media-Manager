@@ -16,15 +16,20 @@ async function runWorkflow() {
     console.log(`⏰ Timestamp: ${new Date().toISOString()}`);
     console.log('========================================');
 
-    // 0. Process New Followers (Welcome DM & Public Welcome Post Mentioning Names)
+    // Step 1: Check for new followers (Executes if and only if new followers exist)
     console.log('\n👥 Checking for new Facebook followers...');
     try {
-        await processNewFollowers();
+        const followerResult = await processNewFollowers();
+        if (followerResult && followerResult.count > 0) {
+            console.log(`- Successfully welcomed ${followerResult.count} new follower(s).`);
+        } else {
+            console.log('- Zero new followers detected. Skipping welcome DMs and welcome posts.');
+        }
     } catch (followerError) {
         console.error('Error processing new followers:', followerError.message);
     }
 
-    // 1. Collect Unexpired Jobs & Career Tips
+    // Step 2: Collect Unexpired Jobs & Generate Career Tip
     console.log('\n📥 Collecting unexpired jobs and career tips...');
     const jobs = await fetchJobs();
     const careerTipItem = await generateCareerTip();
@@ -32,7 +37,7 @@ async function runWorkflow() {
     console.log(`- Collected ${jobs.length} unexpired unique jobs`);
     console.log(`- Generated 1 professional career/interview tip`);
 
-    // Queue consists strictly of Career/Interview Tips (published first)
+    // Step 3: Publish Career & Interview Tips first
     const queue = [
         careerTripWrapper(careerTipItem)
     ];
@@ -65,10 +70,7 @@ async function runWorkflow() {
         console.log(generated.caption);
         console.log(`------------------------------------`);
 
-        // Publish Career Tips to Facebook first
         const fbResult = await publishToFacebook(item, generated);
-
-        // Generate & Queue TikTok Content
         const tiktokScript = generateTikTokScript(item);
         const tiktokResult = await queueTikTokContent(item, tiktokScript);
 
@@ -81,16 +83,15 @@ async function runWorkflow() {
             tiktokQueuedCount++;
         }
 
-        // Add small delay between items
         await new Promise(resolve => setTimeout(resolve, 1000));
     }
 
-    // 2. Generate and Publish/Pin Opportunities Digest Second (Ghana & International - always sits on top)
-    console.log('\n📌 Generating and Pinning Opportunities Digest (Ghana & International)...');
+    // Step 4 (STRICTLY LAST): Generate and Publish/Pin Active Job Openings Digest LAST
+    console.log('\n📌 Generating, Publishing, and Pinning Active Job Openings Digest (Strictly Last)...');
     try {
         const digest = await generateJobDigest(jobs);
         const digestItem = {
-            title: "Pinned Opportunities Digest: Ghana & International Jobs",
+            title: "Active Job Openings: Edition " + digest.editionNumber,
             category: "Jobs",
             contentHash: "pinned-digest-" + new Date().toISOString().split('T')[0],
             link: "https://github.com/abangaisaac13/Social-Media-Manager"
@@ -101,7 +102,7 @@ async function runWorkflow() {
             imageBuffer: null
         };
 
-        console.log(`- Digest compiled: ${digest.localCount} Local (Ghana) jobs, ${digest.internationalCount} International jobs.`);
+        console.log(`- Digest Edition #${digest.editionNumber} compiled: ${digest.localCount} Local (Ghana) jobs, ${digest.internationalCount} International jobs.`);
         await publishToFacebook(digestItem, digestGenerated, true); // true = publish last and pin to top of page
         publishedCount++;
         generatedCount++;

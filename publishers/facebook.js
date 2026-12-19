@@ -151,7 +151,7 @@ async function publishToFacebook(item, generatedContent, isPinned = false) {
     }
 }
 
-// Process new followers and engagers between runs: Send DM and post public welcome mention
+// Process new followers and engagers strictly if and only if new followers exist
 async function processNewFollowers() {
     ensureStorage();
     const pageId = process.env.FACEBOOK_PAGE_ID;
@@ -159,7 +159,7 @@ async function processNewFollowers() {
 
     if (!pageId || !accessToken || accessToken === 'your_facebook_access_token_here') {
         console.log('[FOLLOWERS] Facebook token/page ID not configured for live follower check.');
-        return;
+        return { success: true, count: 0 };
     }
 
     accessToken = await getPageAccessToken(accessToken, pageId);
@@ -220,7 +220,7 @@ async function processNewFollowers() {
         if (newFollowers.length > 0) {
             console.log(`[FOLLOWERS] Detected ${newFollowers.length} new member(s)/follower(s)!`);
 
-            // Send personal welcome DM (Note: Facebook Messenger policy requires user to have initiated chat first)
+            // Send personal welcome DM
             for (const follower of newFollowers) {
                 try {
                     const dmMessage = `Hi ${follower.name}! Welcome to Daily Opportunities Hub. We are thrilled to have you join our community! Whether you are searching for your next remote, hybrid, or physical role, or looking for career growth tips, we are here to help you win. Feel free to explore our pinned digest at the top of the page. Let us grow together!`;
@@ -247,11 +247,14 @@ async function processNewFollowers() {
             console.log(`[WELCOME POST] Published public welcome post for new members: ${namesList}`);
 
             fs.writeFileSync(FOLLOWERS_PATH, JSON.stringify([...knownFollowers, ...newFollowers], null, 2));
+            return { success: true, count: newFollowers.length };
         } else {
-            console.log('[FOLLOWERS] No new members/followers detected in this run.');
+            console.log('[FOLLOWERS] No new members/followers detected in this run. Skipping welcome messaging.');
+            return { success: true, count: 0 };
         }
     } catch (error) {
         console.error('[FOLLOWERS ERROR] Failed to process new followers:', error.message);
+        return { success: false, count: 0 };
     }
 }
 
