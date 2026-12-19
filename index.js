@@ -1,14 +1,12 @@
 const { fetchJobs } = require('./collectors/jobs');
-const { generateSummaryAndCaption } = require('./generators/captionGenerator');
 const { generateJobDigest } = require('./generators/jobDigestGenerator');
 const { generateCareerTip } = require('./generators/careerTipsGenerator');
 const { generateTikTokScript } = require('./generators/tiktokScriptGenerator');
 const { publishToFacebook } = require('./publishers/facebook');
 const { queueTikTokContent } = require('./publishers/tiktok');
 
-// Posting Rules limits per run / day (Focused strictly on Job Listings & Career/Interview Tips)
+// Posting Rules limits per run / day (Focused strictly on Pinned Job Digest & Career/Interview Tips)
 const LIMITS = {
-    'Jobs': 4,         // Max jobs per run
     'Career Tips': 1   // Max career tips per run
 };
 
@@ -18,12 +16,12 @@ async function runWorkflow() {
     console.log(`⏰ Timestamp: ${new Date().toISOString()}`);
     console.log('========================================');
 
-    // 1. Collect Content from trusted job sources & career tips
+    // 1. Collect Unexpired Jobs & Career Tips
     console.log('\n📥 Collecting unexpired jobs and career tips...');
     const jobs = await fetchJobs();
     const careerTipItem = await generateCareerTip();
 
-    console.log(`- Collected ${jobs.length} unexpired jobs`);
+    console.log(`- Collected ${jobs.length} unexpired unique jobs`);
     console.log(`- Generated 1 professional career/interview tip`);
 
     // 1.5 Generate and Pin Opportunities Digest (Categorized Local Ghana & International)
@@ -48,12 +46,12 @@ async function runWorkflow() {
         console.error('Error generating or publishing pinned job digest:', digestError.message);
     }
 
+    // Queue consists strictly of Career/Interview Tips (Individual job postings are excluded, as they live inside the Pinned Digest)
     const queue = [
-        careerTripWrapper(careerTipItem),
-        ...jobs.map(item => ({ ...item, category: 'Jobs' }))
+        careerTripWrapper(careerTipItem)
     ];
 
-    const categoryCounts = { 'Jobs': 0, 'Career Tips': 0 };
+    const categoryCounts = { 'Career Tips': 0 };
     let generatedCount = 0;
     let publishedCount = 0;
     let tiktokQueuedCount = 0;
@@ -70,17 +68,11 @@ async function runWorkflow() {
         console.log(`⚙️ Processing [${category}]: "${item.title}"`);
         console.log(`🔗 Link: ${item.link}`);
 
-        let generated;
-        if (category === 'Career Tips') {
-            generated = {
-                caption: item.caption,
-                infographicUrl: null,
-                imageBuffer: null
-            };
-        } else {
-            console.log(`🤖 Generating AI Summary...`);
-            generated = await generateSummaryAndCaption(item);
-        }
+        const generated = {
+            caption: item.caption,
+            infographicUrl: null,
+            imageBuffer: null
+        };
         generatedCount++;
 
         console.log(`\n--- [GENERATED CAPTION PREVIEW] ---`);

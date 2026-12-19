@@ -32,7 +32,7 @@ async function generateCareerTip() {
     const rawString = `${tip.title}-${new Date().toISOString().split('T')[0]}`;
 
     const caption = `
-**${tip.title}**
+${tip.title}
 
 Professional growth requires continuous learning. Here is a practical tip to elevate your career and interview readiness:
 

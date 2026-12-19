@@ -85,7 +85,7 @@ Guidelines:
 - Use bullet points where necessary for readability.
 - Avoid unnecessary emojis.
 - Maximum 130 words.
-- Bold the headline using markdown (e.g. **Headline**).
+- Do NOT use any bold markdown asterisks (**). Keep text plain and clean.
 - Avoid any rigid headings like "Key Points" or "Call To Action".
 ${isJob
     ? '- For this Job Listing: Provide a clear overview of the role, minimum qualifications in clean bullet points (explicitly highlighting when roles are open to candidates with practical skills, portfolios, or no formal degree required), and direct candidates to apply via the official link provided.'
@@ -117,7 +117,7 @@ Category: ${sanitizeInput(item.category)}
         if (!aiText) {
             if (isJob) {
                 aiText = `
-**${safeTitle}** at ${safeCompany || 'Verified Employer'}
+${safeTitle} at ${safeCompany || 'Verified Employer'}
 Location: ${sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
 
 This role offers an exceptional opportunity for career growth and professional advancement, welcoming qualified candidates with practical skills, portfolios, or equivalent experience (no formal degree required for applicable entry and skills-based roles).
@@ -131,7 +131,7 @@ ${safeLink}
 `;
             } else {
                 aiText = `
-**${safeTitle}**
+${safeTitle}
 Source: ${safeCompany || 'Trusted Source'}
 
 Important updates and community insights regarding this development.
@@ -166,7 +166,7 @@ What are your thoughts on this? Drop a comment below, like this post, and share 
         };
     } catch (error) {
         return {
-            caption: `**${sanitizeInput(item.title)}**\n\nExplore this opportunity today!\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
+            caption: `${sanitizeInput(item.title)}\n\nExplore this opportunity today!\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
             infographicUrl: null,
             imageBuffer: null
         };
