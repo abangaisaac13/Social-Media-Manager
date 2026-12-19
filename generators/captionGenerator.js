@@ -88,7 +88,7 @@ Guidelines:
 - Bold the headline using markdown (e.g. **Headline**).
 - Avoid any rigid headings like "Key Points" or "Call To Action".
 ${isJob
-    ? '- For this Job Listing: Provide a clear overview of the role, minimum qualifications in clean bullet points, and direct candidates to apply via the official link provided.'
+    ? '- For this Job Listing: Provide a clear overview of the role, minimum qualifications in clean bullet points (explicitly highlighting when roles are open to candidates with practical skills, portfolios, or no formal degree required), and direct candidates to apply via the official link provided.'
     : '- For this News/Update: Provide key details and invite professional discussion in the comments.' }
 
 Content Title: ${safeTitle}
@@ -120,11 +120,11 @@ Category: ${sanitizeInput(item.category)}
 **${safeTitle}** at ${safeCompany || 'Verified Employer'}
 Location: ${sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
 
-This role offers an exceptional opportunity for career growth and professional advancement with verified requirements.
+This role offers an exceptional opportunity for career growth and professional advancement, welcoming qualified candidates with practical skills, portfolios, or equivalent experience (no formal degree required for applicable entry and skills-based roles).
 
 Minimum Qualifications:
-- Relevant educational background or equivalent professional experience.
-- Strong technical and communication skills.
+- Practical experience, portfolio, or relevant background.
+- Strong technical, organizational, and communication skills.
 
 Apply via official link:
 ${safeLink}
