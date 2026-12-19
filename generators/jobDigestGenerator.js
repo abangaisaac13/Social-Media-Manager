@@ -66,7 +66,7 @@ async function generateJobDigest(currentFetchedJobs) {
     const internationalJobs = allActiveJobs.filter(j => !/ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') && !/ghana/i.test(j.title));
 
     let digestText = `Pinned Opportunities Digest: Edition ${editionNumber}\n\n`;
-    digestText += `Looking for your next career move? Explore our verified master list of unexpired job opportunities categorized for Local (Ghana) and International professionals:\n\n`;
+    digestText += `Find your next job below.\nClick 'More' to view complete job listings and apply.\n\n`;
 
     digestText += `Local Opportunities (Ghana)\n`;
     if (localJobs.length > 0) {
