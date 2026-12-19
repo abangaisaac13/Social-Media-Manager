@@ -45,6 +45,13 @@ function updateCumulativeJobs(newJobs) {
                     ...job,
                     addedAt: new Date().toISOString()
                 });
+            } else {
+                // Update existing job if new snippet is available
+                const existing = jobMap.get(job.contentHash);
+                if ((!existing.snippet || existing.snippet.length < 10) && job.snippet) {
+                    existing.snippet = job.snippet;
+                    jobMap.set(job.contentHash, existing);
+                }
             }
         });
 
@@ -70,11 +77,16 @@ async function generateJobDigest(currentFetchedJobs) {
     digestText += `Local Opportunities (Ghana)\n`;
     if (localJobs.length > 0) {
         localJobs.forEach((job, index) => {
-            const cleanDesc = job.snippet ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...' : 'Verified career opportunity open to qualified professionals.';
+            const cleanDesc = (job.snippet && job.snippet.length > 5)
+                ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...'
+                : `Exciting career opportunity for ${job.title} at ${job.company}. Open to qualified professionals across Africa and worldwide.`;
+
+            const cleanQual = job.minQualifications || 'Relevant professional background, practical skills, or portfolio (skills-based and entry/mid-level candidates welcome).';
+
             digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
             digestText += `   - Description: ${cleanDesc}\n`;
             digestText += `   - Location: ${job.location}\n`;
-            digestText += `   - Minimum Qualifications: Relevant background, practical skills, or portfolio (skills-based & entry/mid roles welcome)\n`;
+            digestText += `   - Minimum Qualifications: ${cleanQual}\n`;
             digestText += `   - Apply: ${job.link}\n\n`;
         });
     } else {
@@ -84,11 +96,16 @@ async function generateJobDigest(currentFetchedJobs) {
     digestText += `International & Global Remote Opportunities\n`;
     if (internationalJobs.length > 0) {
         internationalJobs.forEach((job, index) => {
-            const cleanDesc = job.snippet ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...' : 'Verified career opportunity open to qualified professionals.';
+            const cleanDesc = (job.snippet && job.snippet.length > 5)
+                ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...'
+                : `Exciting career opportunity for ${job.title} at ${job.company}. Open to qualified professionals across Africa and worldwide.`;
+
+            const cleanQual = job.minQualifications || 'Relevant professional background, practical skills, or portfolio (skills-based and entry/mid-level candidates welcome).';
+
             digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
             digestText += `   - Description: ${cleanDesc}\n`;
             digestText += `   - Location: ${job.location}\n`;
-            digestText += `   - Minimum Qualifications: Relevant background, practical skills, or portfolio (skills-based & entry/mid roles welcome)\n`;
+            digestText += `   - Minimum Qualifications: ${cleanQual}\n`;
             digestText += `   - Apply: ${job.link}\n\n`;
         });
     } else {
