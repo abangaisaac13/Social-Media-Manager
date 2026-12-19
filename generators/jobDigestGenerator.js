@@ -65,29 +65,28 @@ async function generateJobDigest(currentFetchedJobs) {
     const localJobs = allActiveJobs.filter(j => /ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') || /ghana/i.test(j.title));
     const internationalJobs = allActiveJobs.filter(j => !/ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') && !/ghana/i.test(j.title));
 
-    let digestText = `📌 PINNED OPPORTUNITIES DIGEST: EDITION #${editionNumber}\n\n`;
-    digestText += `Hey everyone! 👋 Looking for your next big career move? Whether you're hunting for remote flexibility, a hybrid setup, or a physical office role, we've got you covered! Here is your fresh, verified master list of unexpired job opportunities, updated straight from trusted sources.\n\n`;
-    digestText += `Explore our categorized listings below and find the role that fits you best:\n\n`;
+    let digestText = `PINNED OPPORTUNITIES DIGEST: EDITION #${editionNumber}\n\n`;
+    digestText += `Looking for your next career move? Explore our verified master list of unexpired job opportunities categorized for Local (Ghana) and International professionals:\n\n`;
 
-    digestText += `🇬🇭 LOCAL OPPORTUNITIES (GHANA)\n`;
+    digestText += `LOCAL OPPORTUNITIES (GHANA)\n`;
     if (localJobs.length > 0) {
         localJobs.forEach((job, index) => {
-            digestText += `#${index + 1}. ${job.title} at ${job.company}\n   📍 Location: ${job.location}\n   🔗 Apply: ${job.link}\n\n`;
+            digestText += `#${index + 1}. ${job.title} at ${job.company}\n   - Location: ${job.location}\n   - Apply: ${job.link}\n\n`;
         });
     } else {
-        digestText += `• New local Ghana listings updating shortly. Stay tuned!\n\n`;
+        digestText += `- New local Ghana listings updating shortly.\n\n`;
     }
 
-    digestText += `🌍 INTERNATIONAL & GLOBAL REMOTE OPPORTUNITIES\n`;
+    digestText += `INTERNATIONAL & GLOBAL REMOTE OPPORTUNITIES\n`;
     if (internationalJobs.length > 0) {
         internationalJobs.forEach((job, index) => {
-            digestText += `#${index + 1}. ${job.title} at ${job.company}\n   📍 Location: ${job.location}\n   🔗 Apply: ${job.link}\n\n`;
+            digestText += `#${index + 1}. ${job.title} at ${job.company}\n   - Location: ${job.location}\n   - Apply: ${job.link}\n\n`;
         });
     } else {
-        digestText += `• New international remote listings updating shortly. Stay tuned!\n\n`;
+        digestText += `- New international remote listings updating shortly.\n\n`;
     }
 
-    digestText += `⚠️ Safety Reminder: While we curate opportunities from trusted sources, please exercise caution. Never pay any money or fees to apply or secure employment.\n\n`;
+    digestText += `Safety Reminder: While we curate opportunities from trusted sources, please exercise caution. Never pay any money or fees to apply or secure employment.\n\n`;
     digestText += `#DailyOpportunityHub #CareerGrowth #RemoteJobs #GhanaJobs #JobSearch #Edition${editionNumber}`;
 
     return {

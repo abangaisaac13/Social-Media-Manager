@@ -78,17 +78,18 @@ async function generateSummaryAndCaption(item) {
         let aiText = '';
 
         const prompt = `
-Write a warm, conversational, and engaging social media post summarizing the content item below. Sound like a friendly career mentor or community builder sharing exciting updates with friends.
+Write a clean, professional, and conversational social media post summarizing the content item below. Sound like a knowledgeable career advisor sharing helpful insights.
 
 Guidelines:
-- Warm, natural, and human tone.
-- No robotic phrasing or sensationalism.
+- Professional, natural, and human tone.
+- Use bullet points where necessary for readability.
+- Avoid unnecessary emojis.
 - Maximum 130 words.
 - Bold the headline using markdown (e.g. **Headline**).
 - Avoid any rigid headings like "Key Points" or "Call To Action".
 ${isJob
-    ? '- For this Job Listing: Share a brief friendly overview of the role, note that it is open to qualified candidates across Africa and worldwide, and warmly invite interested people to check out the official application link.'
-    : '- For this News/Update: Share the key insight in a conversational way and warmly ask followers for their thoughts in the comments.' }
+    ? '- For this Job Listing: Provide a clear overview of the role, minimum qualifications in clean bullet points, and direct candidates to apply via the official link provided.'
+    : '- For this News/Update: Provide key details and invite professional discussion in the comments.' }
 
 Content Title: ${safeTitle}
 Content Source/Details: ${safeCompany} - ${safeSnippet}
@@ -117,15 +118,15 @@ Category: ${sanitizeInput(item.category)}
             if (isJob) {
                 aiText = `
 **${safeTitle}** at ${safeCompany || 'Verified Employer'}
-Location: ${sanitizeInfo = sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
+Location: ${sanitizeInput(item.location || 'Remote / Africa & Worldwide')}
 
-We spotted this fantastic opportunity and wanted to share it with our community! It’s a great role for anyone looking to grow their career with solid, verified requirements.
+This role offers an exceptional opportunity for career growth and professional advancement with verified requirements.
 
-What you'll need:
-- Relevant background or hands-on experience.
-- Great communication and problem-solving skills.
+Minimum Qualifications:
+- Relevant educational background or equivalent professional experience.
+- Strong technical and communication skills.
 
-Ready to apply? Check out the official link below:
+Apply via official link:
 ${safeLink}
 `;
             } else {
@@ -133,7 +134,9 @@ ${safeLink}
 **${safeTitle}**
 Source: ${safeCompany || 'Trusted Source'}
 
-Here’s an important development we’re following closely. What are your thoughts on this? Drop a comment below and let's chat about it!
+Important updates and community insights regarding this development.
+
+What are your thoughts on this? Drop a comment below, like this post, and share with your network!
 `;
             }
         }
@@ -144,7 +147,7 @@ Here’s an important development we’re following closely. What are your thoug
                 finalAiText += `\n\nApply via official link:\n${safeLink}`;
             }
             if (!finalAiText.includes('Safety Reminder')) {
-                finalAiText += `\n\n⚠️ Safety Reminder: While we curate opportunities from trusted sources, please exercise caution. Never pay any money or fees to apply or secure employment.`;
+                finalAiText += `\n\nSafety Reminder: While we curate opportunities from trusted sources, please exercise caution. Never pay any money or fees to apply or secure employment.`;
             }
         }
 
@@ -163,7 +166,7 @@ Here’s an important development we’re following closely. What are your thoug
         };
     } catch (error) {
         return {
-            caption: `**${sanitizeInput(item.title)}**\n\nWe found this exciting update for you! Check it out below.\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
+            caption: `**${sanitizeInput(item.title)}**\n\nExplore this opportunity today!\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
             infographicUrl: null,
             imageBuffer: null
         };
