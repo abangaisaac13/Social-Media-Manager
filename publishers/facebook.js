@@ -151,7 +151,7 @@ async function publishToFacebook(item, generatedContent, isPinned = false) {
     }
 }
 
-// Process new followers between runs: Send DM and post public welcome mention
+// Process new followers and engagers between runs: Send DM and post public welcome mention
 async function processNewFollowers() {
     ensureStorage();
     const pageId = process.env.FACEBOOK_PAGE_ID;
@@ -165,37 +165,62 @@ async function processNewFollowers() {
     accessToken = await getPageAccessToken(accessToken, pageId);
 
     try {
-        // Fetch recent conversations / messaging participants or page fans
-        const response = await fetch(`https://graph.facebook.com/v27.0/${pageId}/conversations?access_token=${accessToken}`);
-        const data = await response.json();
-
-        if (data.error) {
-            console.log('[FOLLOWERS] Notice fetching conversations:', data.error.message);
-            return;
-        }
-
         const knownFollowers = JSON.parse(fs.readFileSync(FOLLOWERS_PATH, 'utf8'));
         const knownIds = new Set(knownFollowers.map(f => f.id));
         const newFollowers = [];
 
-        if (data && data.data) {
-            for (const conv of data.data) {
-                // Inspect participants in conversation
-                if (conv.senders && conv.senders.data) {
-                    for (const sender of conv.senders.data) {
-                        if (sender.id !== pageId && !knownIds.has(sender.id)) {
-                            newFollowers.push({ id: sender.id, name: sender.name || 'Valued Member' });
-                            knownIds.add(sender.id);
+        // 1. Check recent conversations (users who messaged the page)
+        try {
+            const convResponse = await fetch(`https://graph.facebook.com/v27.0/${pageId}/conversations?access_token=${accessToken}`);
+            const convData = await convResponse.json();
+            if (convData && convData.data) {
+                for (const conv of convData.data) {
+                    if (conv.senders && conv.senders.data) {
+                        for (const sender of conv.senders.data) {
+                            if (sender.id !== pageId && !knownIds.has(sender.id)) {
+                                newFollowers.push({ id: sender.id, name: sender.name || 'Valued Member' });
+                                knownIds.add(sender.id);
+                            }
                         }
                     }
                 }
             }
+        } catch (e) {
+            console.log('[FOLLOWERS] Notice checking conversations:', e.message);
+        }
+
+        // 2. Check recent page posts comments & likes for active engagers/followers
+        try {
+            const postsResponse = await fetch(`https://graph.facebook.com/v27.0/${pageId}/posts?fields=id,comments{from},likes{name,id}&access_token=${accessToken}`);
+            const postsData = await postsResponse.json();
+            if (postsData && postsData.data) {
+                for (const post of postsData.data) {
+                    if (post.comments && post.comments.data) {
+                        for (const comment of post.comments.data) {
+                            if (comment.from && comment.from.id !== pageId && !knownIds.has(comment.from.id)) {
+                                newFollowers.push({ id: comment.from.id, name: comment.from.name || 'Valued Member' });
+                                knownIds.add(comment.from.id);
+                            }
+                        }
+                    }
+                    if (post.likes && post.likes.data) {
+                        for (const like of post.likes.data) {
+                            if (like.id !== pageId && !knownIds.has(like.id)) {
+                                newFollowers.push({ id: like.id, name: like.name || 'Valued Member' });
+                                knownIds.add(like.id);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            console.log('[FOLLOWERS] Notice checking post interactions:', e.message);
         }
 
         if (newFollowers.length > 0) {
-            console.log(`[FOLLOWERS] Detected ${newFollowers.length} new follower(s)!`);
+            console.log(`[FOLLOWERS] Detected ${newFollowers.length} new member(s)/follower(s)!`);
 
-            // 1. Send personal welcome message (DM) to each new follower
+            // Send personal welcome DM (Note: Facebook Messenger policy requires user to have initiated chat first)
             for (const follower of newFollowers) {
                 try {
                     const dmMessage = `Hi ${follower.name}! Welcome to Daily Opportunities Hub. We are thrilled to have you join our community! Whether you are searching for your next remote, hybrid, or physical role, or looking for career growth tips, we are here to help you win. Feel free to explore our pinned digest at the top of the page. Let us grow together!`;
@@ -210,21 +235,20 @@ async function processNewFollowers() {
                     });
                     console.log(`[WELCOME DM] Sent personal welcome message to ${follower.name}`);
                 } catch (dmErr) {
-                    console.error(`[WELCOME DM ERROR] Failed to message ${follower.name}:`, dmErr.message);
+                    console.log(`[WELCOME DM NOTICE] Could not send DM to ${follower.name} (Messenger policy requires user to message page first).`);
                 }
             }
 
-            // 2. Publish public welcome post mentioning new followers' names
+            // Publish public welcome post mentioning names
             const namesList = newFollowers.map(f => f.name).join(', ');
-            const welcomePostCaption = `A massive welcome to our newest community members joining us today: ${namesList}!\n\nWe are excited to have you onboard as we share verified remote, hybrid, and physical job opportunities, plus expert career and interview tips.\n\nBe sure to check out our Pinned Opportunities Digest at the top of the page to explore active unexpired listings. Drop a comment below and let us know what career fields you are exploring!\n\n#DailyOpportunityHub #CommunityWelcome #CareerGrowth`;
+            const welcomePostCaption = `A massive welcome to our newest community members joining us today: ${namesList}!\n\nWe are excited to have you onboard as we share verified remote, hybrid, and physical job opportunities, plus expert career and interview tips.\n\nBe sure to check out Active Job Openings at the top of the page to explore active unexpired listings. Drop a comment below and let us know what career fields you are exploring!\n\n#DailyOpportunityHub #CommunityWelcome #CareerGrowth`;
 
             await postToFacebook(welcomePostCaption, null, null, false);
-            console.log(`[WELCOME POST] Published public welcome post for new followers: ${namesList}`);
+            console.log(`[WELCOME POST] Published public welcome post for new members: ${namesList}`);
 
-            // Save updated known followers
             fs.writeFileSync(FOLLOWERS_PATH, JSON.stringify([...knownFollowers, ...newFollowers], null, 2));
         } else {
-            console.log('[FOLLOWERS] No new followers detected in this run.');
+            console.log('[FOLLOWERS] No new members/followers detected in this run.');
         }
     } catch (error) {
         console.error('[FOLLOWERS ERROR] Failed to process new followers:', error.message);
