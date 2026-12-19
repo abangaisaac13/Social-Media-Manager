@@ -65,7 +65,7 @@ async function generateJobDigest(currentFetchedJobs) {
     const localJobs = allActiveJobs.filter(j => /ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') || /ghana/i.test(j.title));
     const internationalJobs = allActiveJobs.filter(j => !/ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') && !/ghana/i.test(j.title));
 
-    let digestText = `Pinned Opportunities Digest: Edition ${editionNumber}\n\n`;
+    let digestText = `Active Job Openings: Edition ${editionNumber}\n\n`;
     digestText += `Find your next job below.\nClick 'More' to view complete job listings and apply.\n\n`;
 
     digestText += `Local Opportunities (Ghana)\n`;
