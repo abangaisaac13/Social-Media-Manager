@@ -57,58 +57,6 @@ function isValidUrl(url) {
     }
 }
 
-async function generateGeminiVisual(item, isJob) {
-    const geminiApiKey = process.env.GEMINI_API_KEY;
-    if (!geminiApiKey || geminiApiKey === 'your_gemini_api_key_here') return null;
-
-    const safeTitle = sanitizeInput(item.title);
-    const safeCompany = sanitizeInput(item.company || 'Verified Employer');
-    const safeLocation = sanitizeInput(item.location || 'Remote / Africa & Global');
-
-    const prompt = isJob
-        ? `Generate an image of a clean, modern vertical job listing flyer for ${safeCompany} to be shared on social media and professional networks.
-
-Background and Layout (back to front):
-1. Background: A solid, smooth gradient transitioning from deep navy blue at the top to dark slate grey at the bottom, with subtle geometric vector accents in vibrant teal tucked into the top-right and bottom-left corners.
-2. Header (top): Clean white bold sans-serif text reading "WE ARE HIRING" in small uppercase letters with wide letter spacing, positioned above a crisp horizontal divider line.
-3. Main Focal Area (center): Large, bold, high-contrast white headline text in Inter or Montserrat style reading "${safeTitle}". Directly beneath it, a rounded pill-shaped badge filled with vibrant teal containing dark bold text reading "REMOTE | ${safeLocation}".
-4. Key Details Card (lower middle): A flat, semi-transparent white container with generous padding and dark navy text displaying three short lines with minimal line icons:
-   - Compensation: Competitive Salary & Benefits
-   - Experience: Entry to Mid-Level / Degree & Below
-   - Core Skills: Professional Communication & Problem Solving
-5. Footer (bottom): A solid high-contrast call-to-action bar reading "Apply now" alongside the closing date "Deadline: Open Until Filled".
-
-Style and Typography:
-Flat corporate graphic design, sharp vector edges, balanced whitespace, strong visual hierarchy, and crisp, legible sans-serif typography. Every word listed above must be spelled accurately and remain completely unobstructed.`
-        : `A professional, clean, minimalist corporate news visual graphic for "${safeTitle}". Modern navy blue and slate grey color palette, high-end presentation style, clean typography, engaging editorial graphic design.`;
-
-    try {
-        const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${geminiApiKey}`,
-            {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    prompt,
-                    parameters: {
-                        sampleCount: 1,
-                        aspectRatio: "1:1"
-                    }
-                })
-            }
-        );
-
-        const data = await response.json();
-        if (data && data.predictions && data.predictions[0] && data.predictions[0].bytesBase64Encoded) {
-            const base64Bytes = data.predictions[0].bytesBase64Encoded;
-            return Buffer.from(base64Bytes, 'base64');
-        }
-    } catch (error) {
-        console.error("[GEMINI IMAGEN] Error generating image via Gemini:", error.message);
-    }
-    return null;
-}
-
 async function generateSummaryAndCaption(item) {
     try {
         const safeTitle = sanitizeInput(item.title);
@@ -121,8 +69,8 @@ async function generateSummaryAndCaption(item) {
         if (cached) {
             return {
                 caption: cached.caption,
-                infographicUrl: cached.infographicUrl,
-                imageBuffer: cached.imageBuffer ? Buffer.from(cached.imageBuffer) : null
+                infographicUrl: null,
+                imageBuffer: null
             };
         }
 
@@ -202,26 +150,23 @@ What are your thoughts on this? Drop a comment below, like this post, and share 
             }
         }
 
-        const imageBuffer = await generateGeminiVisual(item, isJob);
-        const infographicUrl = !imageBuffer ? `https://via.placeholder.com/1024x1024/0A192F/FFFFFF?text=${encodeURIComponent(safeTitle.substring(0, 45))}` : null;
-
         const generationResult = {
             caption: `${finalAiText}\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub #CareerGrowth #News`,
-            infographicUrl,
-            imageBuffer: imageBuffer ? imageBuffer.toString('base64') : null
+            infographicUrl: null,
+            imageBuffer: null
         };
 
         saveCachedGeneration(item.contentHash, generationResult);
 
         return {
             caption: generationResult.caption,
-            infographicUrl: generationResult.infographicUrl,
-            imageBuffer
+            infographicUrl: null,
+            imageBuffer: null
         };
     } catch (error) {
         return {
             caption: `**${sanitizeInput(item.title)}**\n\nExplore this opportunity today!\n\n#OpportunitiesAndInsightsAfrica #DailyOpportunityHub`,
-            infographicUrl: `https://via.placeholder.com/1024x1024/0A192F/FFFFFF?text=Opportunities+Africa`,
+            infographicUrl: null,
             imageBuffer: null
         };
     }

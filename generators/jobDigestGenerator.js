@@ -37,10 +37,8 @@ function updateCumulativeJobs(newJobs) {
         const existingJobs = JSON.parse(fs.readFileSync(ALL_JOBS_PATH, 'utf8'));
         const jobMap = new Map();
 
-        // Load existing unexpired jobs into map by contentHash
         existingJobs.forEach(job => jobMap.set(job.contentHash, job));
 
-        // Merge new jobs (no deletion of old unexpired jobs)
         newJobs.forEach(job => {
             if (!jobMap.has(job.contentHash)) {
                 jobMap.set(job.contentHash, {
@@ -64,12 +62,12 @@ async function generateJobDigest(currentFetchedJobs) {
     const editionNumber = getNextEditionNumber();
     const allActiveJobs = updateCumulativeJobs(currentFetchedJobs);
 
-    // Categorize into Local (Ghana) and International / Global Remote
     const localJobs = allActiveJobs.filter(j => /ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') || /ghana/i.test(j.title));
     const internationalJobs = allActiveJobs.filter(j => !/ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') && !/ghana/i.test(j.title));
 
-    let digestText = `📌 PINNED OPPORTUNITIES DIGEST: EDITION #${editionNumber} (VERIFIED UNEXPIRED JOBS)\n\n`;
-    digestText += `Welcome to Digest Edition #${editionNumber}! This cumulative list tracks all active, unexpired career opportunities from trusted sources, categorized for Local (Ghana) and International professionals:\n\n`;
+    let digestText = `📌 PINNED OPPORTUNITIES DIGEST: EDITION #${editionNumber}\n\n`;
+    digestText += `Looking for your next career move? Find your remote, hybrid, and physical job opportunities right here! We curate and update this master list daily from trusted sources so you never miss out on verified unexpired roles.\n\n`;
+    digestText += `Explore our categorized listings below to match your career goals:\n\n`;
 
     digestText += `🇬🇭 LOCAL OPPORTUNITIES (GHANA)\n`;
     if (localJobs.length > 0) {
