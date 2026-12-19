@@ -3,15 +3,17 @@ const { fetchLocalNews } = require('./collectors/localNews');
 const { fetchWorldNews } = require('./collectors/worldNews');
 const { generateSummaryAndCaption } = require('./generators/captionGenerator');
 const { generateJobDigest } = require('./generators/jobDigestGenerator');
+const { generateCareerTip } = require('./generators/careerTipsGenerator');
 const { generateTikTokScript } = require('./generators/tiktokScriptGenerator');
 const { publishToFacebook } = require('./publishers/facebook');
 const { queueTikTokContent } = require('./publishers/tiktok');
 
-// Posting Rules limits per run / day (Prioritizing Job Listings)
+// Posting Rules limits per run / day (Prioritizing Job Listings & Career/Interview Tips)
 const LIMITS = {
     'Jobs': 3,         // Prioritized max per run
     'Local News': 1,   // Max per run
-    'World News': 1    // Max per run
+    'World News': 1,   // Max per run
+    'Career Tips': 1   // Max per run
 };
 
 async function runWorkflow() {
@@ -25,10 +27,12 @@ async function runWorkflow() {
     const jobs = await fetchJobs();
     const localNews = await fetchLocalNews();
     const worldNews = await fetchWorldNews();
+    const careerTipItem = await generateCareerTip();
 
     console.log(`- Collected ${jobs.length} jobs`);
     console.log(`- Collected ${localNews.length} local news items`);
     console.log(`- Collected ${worldNews.length} world news items`);
+    console.log(`- Generated 1 professional career/interview tip`);
 
     // 1.5 Generate and Pin Opportunities Digest (Categorized Local Ghana & International)
     console.log('\n📌 Generating Pinned Opportunities Digest (Ghana & International)...');
@@ -42,7 +46,7 @@ async function runWorkflow() {
         };
         const digestGenerated = {
             caption: digest.digestText,
-            infographicUrl: `https://via.placeholder.com/1024x1024/0A192F/FFFFFF?text=Verified+Jobs+Digest+Ghana+%26+Global`,
+            infographicUrl: null,
             imageBuffer: null
         };
 
@@ -53,12 +57,13 @@ async function runWorkflow() {
     }
 
     const queue = [
+        careerTripWrapper(careerTipItem),
         ...jobs.map(item => ({ ...item, category: 'Jobs' })),
         ...localNews.map(item => ({ ...item, category: 'Local News' })),
         ...worldNews.map(item => ({ ...item, category: 'World News' }))
     ];
 
-    const categoryCounts = { 'Jobs': 0, 'Local News': 0, 'World News': 0 };
+    const categoryCounts = { 'Jobs': 0, 'Local News': 0, 'World News': 0, 'Career Tips': 0 };
     let generatedCount = 0;
     let publishedCount = 0;
     let tiktokQueuedCount = 0;
@@ -75,24 +80,22 @@ async function runWorkflow() {
         console.log(`⚙️ Processing [${category}]: "${item.title}"`);
         console.log(`🔗 Link: ${item.link}`);
 
-        // 2. AI Summarizer & Infographic Generator Test
-        console.log(`🤖 Generating AI Summary & Infographic...`);
-        const generated = await generateSummaryAndCaption(item);
+        let generated;
+        if (category === 'Career Tips') {
+            generated = {
+                caption: item.caption,
+                infographicUrl: null,
+                imageBuffer: null
+            };
+        } else {
+            console.log(`🤖 Generating AI Summary...`);
+            generated = await generateSummaryAndCaption(item);
+        }
         generatedCount++;
 
         console.log(`\n--- [GENERATED CAPTION PREVIEW] ---`);
         console.log(generated.caption);
         console.log(`------------------------------------`);
-
-        if (generated.imageBuffer) {
-            console.log(`\n--- [GENERATED GEMINI INFOGRAPHIC IMAGE] ---`);
-            console.log(`Successfully generated image buffer (${generated.imageBuffer.length} bytes) using Gemini free tier.`);
-            console.log(`-----------------------------------------------`);
-        } else if (generated.infographicUrl) {
-            console.log(`\n--- [GENERATED INFOGRAPHIC IMAGE URL] ---`);
-            console.log(generated.infographicUrl);
-            console.log(`-----------------------------------------`);
-        }
 
         // 3. Publish to Facebook
         const fbResult = await publishToFacebook(item, generated);
@@ -118,6 +121,13 @@ async function runWorkflow() {
     console.log('✅ Diagnostic Test Workflow Completed!');
     console.log(`📊 Summary: Generated ${generatedCount} items | Published ${publishedCount} to Facebook | Queued ${tiktokQueuedCount} for TikTok.`);
     console.log('========================================');
+}
+
+function careerTripWrapper(tip) {
+    return {
+        ...tip,
+        category: 'Career Tips'
+    };
 }
 
 runWorkflow().catch(error => {
