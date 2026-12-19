@@ -70,7 +70,9 @@ async function generateJobDigest(currentFetchedJobs) {
     digestText += `Local Opportunities (Ghana)\n`;
     if (localJobs.length > 0) {
         localJobs.forEach((job, index) => {
+            const cleanDesc = job.snippet ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...' : 'Verified career opportunity open to qualified professionals.';
             digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
+            digestText += `   - Description: ${cleanDesc}\n`;
             digestText += `   - Location: ${job.location}\n`;
             digestText += `   - Minimum Qualifications: Relevant background, practical skills, or portfolio (skills-based & entry/mid roles welcome)\n`;
             digestText += `   - Apply: ${job.link}\n\n`;
@@ -82,7 +84,9 @@ async function generateJobDigest(currentFetchedJobs) {
     digestText += `International & Global Remote Opportunities\n`;
     if (internationalJobs.length > 0) {
         internationalJobs.forEach((job, index) => {
+            const cleanDesc = job.snippet ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...' : 'Verified career opportunity open to qualified professionals.';
             digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
+            digestText += `   - Description: ${cleanDesc}\n`;
             digestText += `   - Location: ${job.location}\n`;
             digestText += `   - Minimum Qualifications: Relevant background, practical skills, or portfolio (skills-based & entry/mid roles welcome)\n`;
             digestText += `   - Apply: ${job.link}\n\n`;
