@@ -65,10 +65,10 @@ async function generateJobDigest(currentFetchedJobs) {
     const localJobs = allActiveJobs.filter(j => /ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') || /ghana/i.test(j.title));
     const internationalJobs = allActiveJobs.filter(j => !/ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') && !/ghana/i.test(j.title));
 
-    let digestText = `PINNED OPPORTUNITIES DIGEST: EDITION ${editionNumber}\n\n`;
+    let digestText = `Pinned Opportunities Digest: Edition ${editionNumber}\n\n`;
     digestText += `Looking for your next career move? Explore our verified master list of unexpired job opportunities categorized for Local (Ghana) and International professionals:\n\n`;
 
-    digestText += `LOCAL OPPORTUNITIES (GHANA)\n`;
+    digestText += `Local Opportunities (Ghana)\n`;
     if (localJobs.length > 0) {
         localJobs.forEach((job, index) => {
             digestText += `${index + 1}. ${job.title} at ${job.company}\n   - Location: ${job.location}\n   - Apply: ${job.link}\n\n`;
@@ -77,7 +77,7 @@ async function generateJobDigest(currentFetchedJobs) {
         digestText += `- New local Ghana listings updating shortly.\n\n`;
     }
 
-    digestText += `INTERNATIONAL & GLOBAL REMOTE OPPORTUNITIES\n`;
+    digestText += `International & Global Remote Opportunities\n`;
     if (internationalJobs.length > 0) {
         internationalJobs.forEach((job, index) => {
             digestText += `${index + 1}. ${job.title} at ${job.company}\n   - Location: ${job.location}\n   - Apply: ${job.link}\n\n`;
