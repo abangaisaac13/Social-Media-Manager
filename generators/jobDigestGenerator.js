@@ -1,130 +1,4 @@
-/*const fs = require('fs');
-const path = require('path');
-
-const ALL_JOBS_PATH = path.join(__dirname, '../storage/all_jobs.json');
-const DIGEST_STATE_PATH = path.join(__dirname, '../storage/digest_state.json');
-
-function ensureStorage() {
-    const dir = path.dirname(ALL_JOBS_PATH);
-    if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-    }
-    if (!fs.existsSync(ALL_JOBS_PATH)) {
-        fs.writeFileSync(ALL_JOBS_PATH, JSON.stringify([], null, 2));
-    }
-    if (!fs.existsSync(DIGEST_STATE_PATH)) {
-        fs.writeFileSync(DIGEST_STATE_PATH, JSON.stringify({ edition: 0 }, null, 2));
-    }
-}
-
-function getNextEditionNumber() {
-    ensureStorage();
-    try {
-        const state = JSON.parse(fs.readFileSync(DIGEST_STATE_PATH, 'utf8'));
-        const nextEdition = (state.edition || 0) + 1;
-        state.edition = nextEdition;
-        fs.writeFileSync(DIGEST_STATE_PATH, JSON.stringify(state, null, 2));
-        return nextEdition;
-    } catch (error) {
-        console.error('Error updating digest edition state:', error.message);
-        return 1;
-    }
-}
-
-function updateCumulativeJobs(newJobs) {
-    ensureStorage();
-    try {
-        const existingJobs = JSON.parse(fs.readFileSync(ALL_JOBS_PATH, 'utf8'));
-        const jobMap = new Map();
-
-        existingJobs.forEach(job => jobMap.set(job.contentHash, job));
-
-        newJobs.forEach(job => {
-            if (!jobMap.has(job.contentHash)) {
-                jobMap.set(job.contentHash, {
-                    ...job,
-                    addedAt: new Date().toISOString()
-                });
-            } else {
-                const existing = jobMap.get(job.contentHash);
-                if ((!existing.snippet || existing.snippet.length < 10) && job.snippet) {
-                    existing.snippet = job.snippet;
-                    jobMap.set(job.contentHash, existing);
-                }
-            }
-        });
-
-        const cumulativeJobs = Array.from(jobMap.values());
-        fs.writeFileSync(ALL_JOBS_PATH, JSON.stringify(cumulativeJobs, null, 2));
-        return cumulativeJobs;
-    } catch (error) {
-        console.error('Error updating cumulative jobs storage:', error.message);
-        return newJobs;
-    }
-}
-
-async function generateJobDigest(currentFetchedJobs) {
-    ensureStorage();
-    const editionNumber = getNextEditionNumber();
-    const allActiveJobs = updateCumulativeJobs(currentFetchedJobs);
-
-    const localJobs = allActiveJobs.filter(j => /ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') || /ghana/i.test(j.title));
-    const internationalJobs = allActiveJobs.filter(j => !/ghana|accra|kumasi|takoradi|tamale/i.test(j.location || '') && !/ghana/i.test(j.title));
-
-    let digestText = `Active Job Openings: Edition ${editionNumber}\n\n`;
-
-    digestText += `Local Opportunities (Ghana)\n`;
-    if (localJobs.length > 0) {
-        localJobs.forEach((job, index) => {
-            const cleanDesc = (job.snippet && job.snippet.length > 5)
-                ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...'
-                : `Exciting career opportunity for ${job.title} at ${job.company}. Open to qualified professionals across Africa and worldwide.`;
-
-            const cleanQual = job.minQualifications || `For the minimum qualifications of this job, please visit the official job link: ${job.link}`;
-
-            digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
-            digestText += `   - Description: ${cleanDesc}\n`;
-            digestText += `   - Location: ${job.location}\n`;
-            digestText += `   - Minimum Qualifications: ${cleanQual}\n`;
-            digestText += `   - Apply: ${job.link}\n\n`;
-        });
-    } else {
-        digestText += `- New local Ghana listings updating shortly.\n\n`;
-    }
-
-    digestText += `International & Global Remote Opportunities\n`;
-    if (internationalJobs.length > 0) {
-        internationalJobs.forEach((job, index) => {
-            const cleanDesc = (job.snippet && job.snippet.length > 5)
-                ? job.snippet.replace(/<[^>]*>/g, '').trim().substring(0, 140) + '...'
-                : `Exciting career opportunity for ${job.title} at ${job.company}. Open to qualified professionals across Africa and worldwide.`;
-
-            const cleanQual = job.minQualifications || `For the minimum qualifications of this job, please visit the official job link: ${job.link}`;
-
-            digestText += `${index + 1}. ${job.title} at ${job.company}\n`;
-            digestText += `   - Description: ${cleanDesc}\n`;
-            digestText += `   - Location: ${job.location}\n`;
-            digestText += `   - Minimum Qualifications: ${cleanQual}\n`;
-            digestText += `   - Apply: ${job.link}\n\n`;
-        });
-    } else {
-        digestText += `- New international remote listings updating shortly.\n\n`;
-    }
-
-    digestText += `Safety Reminder: While we curate opportunities from trusted sources, please exercise caution. Never pay any money or fees to apply or secure employment.\n\n`;
-    digestText += `#DailyOpportunityHub #CareerGrowth #RemoteJobs #GhanaJobs #JobSearch #Edition${editionNumber}`;
-
-    return {
-        editionNumber,
-        digestText,
-        localCount: localJobs.length,
-        internationalCount: internationalJobs.length,
-        totalActiveJobs: allActiveJobs.length
-    };
-}
-
-module.exports = { generateJobDigest }; 
-*/
+/*
 const fs = require('fs');
 const path = require('path');
 
@@ -384,5 +258,257 @@ async function generateJobDigest(currentFetchedJobs, options = {}) {
 module.exports = {
     generateJobDigest,
     buildPartContentHash
+};
+*/
+const fs = require('fs');
+const path = require('path');
+
+const ALL_JOBS_PATH = path.join(__dirname, '../storage/all_jobs.json');
+const DIGEST_STATE_PATH = path.join(__dirname, '../storage/digest_state.json');
+
+const FACEBOOK_MAX_CHARS = 63206;
+const DEFAULT_MAX_CHARS = FACEBOOK_MAX_CHARS;
+const LOCAL_PATTERN = /ghana|accra|kumasi|takoradi|tamale/i;
+
+function ensureStorage() {
+    const dir = path.dirname(ALL_JOBS_PATH);
+    if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+    }
+    if (!fs.existsSync(ALL_JOBS_PATH)) {
+        fs.writeFileSync(ALL_JOBS_PATH, JSON.stringify([], null, 2));
+    }
+    if (!fs.existsSync(DIGEST_STATE_PATH)) {
+        fs.writeFileSync(DIGEST_STATE_PATH, JSON.stringify({ edition: 0 }, null, 2));
+    }
+}
+
+function getNextEditionNumber() {
+    ensureStorage();
+    try {
+        const state = JSON.parse(fs.readFileSync(DIGEST_STATE_PATH, 'utf8'));
+        const nextEdition = (state.edition || 0) + 1;
+        state.edition = nextEdition;
+        fs.writeFileSync(DIGEST_STATE_PATH, JSON.stringify(state, null, 2));
+        return nextEdition;
+    } catch (error) {
+        console.error('Error updating digest edition state:', error.message);
+        return 1;
+    }
+}
+
+function sanitizeText(value = '') {
+    return String(value)
+        .replace(/<[^>]*>/g, '')
+        .replace(/\uFFFD|â[\u0080-\u00BF]{1,2}/g, '-')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function getJobKey(job, fallbackIndex) {
+    if (job && typeof job.contentHash === 'string' && job.contentHash.trim()) {
+        return job.contentHash.trim();
+    }
+    if (job && typeof job.link === 'string' && job.link.trim()) {
+        return job.link.trim();
+    }
+    const title = sanitizeText(job && job.title ? job.title : 'untitled');
+    const company = sanitizeText(job && job.company ? job.company : 'company');
+    return `${title}::${company}::${fallbackIndex}`;
+}
+
+function updateCumulativeJobs(newJobs = []) {
+    ensureStorage();
+    const safeNewJobs = Array.isArray(newJobs) ? newJobs : [];
+
+    try {
+        const existingJobs = JSON.parse(fs.readFileSync(ALL_JOBS_PATH, 'utf8'));
+        const jobMap = new Map();
+
+        if (Array.isArray(existingJobs)) {
+            existingJobs.forEach((job, index) => {
+                const key = getJobKey(job, index);
+                jobMap.set(key, { ...job, contentHash: key });
+            });
+        }
+
+        safeNewJobs.forEach((job, index) => {
+            const key = getJobKey(job, index);
+            if (!jobMap.has(key)) {
+                jobMap.set(key, {
+                    ...job,
+                    contentHash: key,
+                    addedAt: new Date().toISOString()
+                });
+            } else {
+                const existing = jobMap.get(key);
+                const incomingSnippet = sanitizeText(job && job.snippet ? job.snippet : '');
+                if ((!existing.snippet || existing.snippet.length < 10) && incomingSnippet) {
+                    existing.snippet = incomingSnippet;
+                    jobMap.set(key, existing);
+                }
+            }
+        });
+
+        const cumulativeJobs = Array.from(jobMap.values());
+        fs.writeFileSync(ALL_JOBS_PATH, JSON.stringify(cumulativeJobs, null, 2));
+        return cumulativeJobs;
+    } catch (error) {
+        console.error('Error updating cumulative jobs storage:', error.message);
+        return safeNewJobs;
+    }
+}
+
+function isLocalGhanaJob(job) {
+    const location = sanitizeText(job && job.location ? job.location : '');
+    const title = sanitizeText(job && job.title ? job.title : '');
+    return LOCAL_PATTERN.test(location) || /\bghana\b/i.test(title);
+}
+
+function formatJobListing(job, index) {
+    const title = sanitizeText(job && job.title ? job.title : 'Untitled Role');
+    const company = sanitizeText(job && job.company ? job.company : 'Company');
+    const location = sanitizeText(job && job.location ? job.location : 'Remote');
+    const link = sanitizeText(job && job.link ? job.link : '');
+
+    return (
+        `${index + 1}. ${title} at ${company}\n` +
+        `   - Location: ${location}\n` +
+        `   - Apply: ${link}\n\n`
+    );
+}
+
+function buildDigestHeader(editionNumber, partIndex, totalParts) {
+    const partSuffix = totalParts > 1 ? ` (Part ${partIndex + 1}/${totalParts})` : '';
+    return `Active Job Openings: Edition ${editionNumber}${partSuffix}\nFind your dream job here\n\n`;
+}
+
+function buildDigestFooter(editionNumber) {
+    return (
+        `Safety Reminder: While we curate opportunities from trusted sources, please exercise caution. Never pay any money or fees to apply or secure employment.\n\n` +
+        `#DailyOpportunityHub #CareerGrowth #RemoteJobs #GhanaJobs #JobSearch #Edition${editionNumber}`
+    );
+}
+
+function splitSectionsDynamically(sections, editionNumber, maxChars) {
+    const footer = buildDigestFooter(editionNumber);
+    const sampleHeader = buildDigestHeader(editionNumber, 0, 99);
+    const overhead = sampleHeader.length + footer.length + 12;
+    const bodyBudget = Math.max(500, maxChars - overhead);
+
+    const chunks = [];
+    let currentBody = '';
+    let activeHeading = '';
+
+    for (const section of sections) {
+        const heading = `${section.heading}\n`;
+
+        if (activeHeading !== heading) {
+            if (currentBody.trim().length > 0 && currentBody.length + heading.length > bodyBudget) {
+                chunks.push(currentBody.trim());
+                currentBody = '';
+            }
+            activeHeading = heading;
+            currentBody += heading;
+        }
+
+        for (const entry of section.entries) {
+            const safeEntry = entry.length > bodyBudget
+                ? `${entry.slice(0, Math.max(150, bodyBudget - 40))}...\n\n`
+                : entry;
+
+            if (currentBody.trim().length > 0 && currentBody.length + safeEntry.length > bodyBudget) {
+                chunks.push(currentBody.trim());
+                currentBody = `${heading}${safeEntry}`;
+            } else {
+                currentBody += safeEntry;
+            }
+        }
+    }
+
+    if (currentBody.trim().length > 0) {
+        chunks.push(currentBody.trim());
+    }
+
+    const totalParts = chunks.length;
+
+    return chunks.map((body, index) => {
+        const header = buildDigestHeader(editionNumber, index, totalParts);
+        const tail = index === totalParts - 1 ? `\n\n${footer}` : '';
+        const fullPost = `${header}${body}${tail}`;
+
+        if (fullPost.length <= maxChars) {
+            return fullPost;
+        }
+
+        const allowedBodyLen = Math.max(100, maxChars - header.length - tail.length - 6);
+        return `${header}${body.slice(0, allowedBodyLen)}...${tail}`;
+    });
+}
+
+function buildPartContentHash(editionNumber, partIndex, totalParts, runSignature = '') {
+    const sigPart = runSignature ? `-${runSignature}` : '';
+    return `digest-ed-${editionNumber}-part-${partIndex + 1}-of-${totalParts}${sigPart}`;
+}
+
+async function generateJobDigest(currentFetchedJobs, options = {}) {
+    ensureStorage();
+
+    const requestedMaxChars = Number.isFinite(options.maxChars) && options.maxChars > 500
+        ? options.maxChars
+        : DEFAULT_MAX_CHARS;
+    const maxChars = Math.min(requestedMaxChars, FACEBOOK_MAX_CHARS);
+
+    const editionNumber = getNextEditionNumber();
+    const allActiveJobs = updateCumulativeJobs(currentFetchedJobs);
+
+    const localJobs = allActiveJobs.filter(isLocalGhanaJob);
+    const internationalJobs = allActiveJobs.filter(job => !isLocalGhanaJob(job));
+
+    const sections = [
+        {
+            heading: 'Local Opportunities (Ghana)',
+            entries: localJobs.length > 0
+                ? localJobs.map((job, idx) => formatJobListing(job, idx))
+                : ['- New local Ghana listings updating shortly.\n\n']
+        },
+        {
+            heading: 'International & Global Remote Opportunities',
+            entries: internationalJobs.length > 0
+                ? internationalJobs.map((job, idx) => formatJobListing(job, idx))
+                : ['- New international remote listings updating shortly.\n\n']
+        }
+    ];
+
+    const parts = splitSectionsDynamically(sections, editionNumber, maxChars);
+    const totalParts = parts.length;
+
+    const posts = parts.map((digestText, index) => ({
+        partNumber: index + 1,
+        totalParts,
+        contentHash: buildPartContentHash(editionNumber, index, totalParts),
+        title: `Active Job Openings: Edition ${editionNumber}${totalParts > 1 ? ` (Part ${index + 1}/${totalParts})` : ''}`,
+        category: 'job_digest',
+        digestText,
+        characterCount: digestText.length
+    }));
+
+    return {
+        editionNumber,
+        parts,
+        posts,
+        partCount: totalParts,
+        digestText: parts[0] || '',
+        localCount: localJobs.length,
+        internationalCount: internationalJobs.length,
+        totalActiveJobs: allActiveJobs.length,
+        maxChars
+    };
+}
+
+module.exports = {
+    generateJobDigest,
+    buildPartContentHash,
+    FACEBOOK_MAX_CHARS
 };
 
